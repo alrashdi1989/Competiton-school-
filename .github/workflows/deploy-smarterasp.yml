@@ -4,9 +4,8 @@
 #   ADMIN_PIN           the organizer PIN for /admin
 name: Deploy to SmarterASP.NET
 
+# Manual only: the site already held another app, so a deploy must be started on purpose.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
