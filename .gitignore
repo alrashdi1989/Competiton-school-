@@ -1,0 +1,12 @@
+bin/
+obj/
+*.db
+*.db-shm
+*.db-wal
+# Built Angular app (npm run build in web/ writes here)
+api/wwwroot/
+node_modules/
+web/.angular/
+.vs/
+.idea/
+*.user
