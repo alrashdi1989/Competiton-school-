@@ -17,6 +17,7 @@ env:
   WEBDEPLOY_URL: https://win8153.site4now.net:8172/MsDeploy.axd?site=abdul1989-001-site1
   WEBDEPLOY_SITE: abdul1989-001-site1
   WEBDEPLOY_USER: abdul1989-001
+  SITE_URL: http://abdul1989-001-site1.ltempurl.com/
 
 jobs:
   deploy:
@@ -101,3 +102,17 @@ jobs:
           -enableRule:AppOffline
           -skip:Directory=App_Data
           -retryAttempts:3 -retryInterval:5000
+
+      # The site starts on the first request; give it a minute, then check it answers.
+      - name: Check the live site
+        shell: pwsh
+        run: |
+          $url = "${{ env.SITE_URL }}api/state"
+          for ($i = 1; $i -le 12; $i++) {
+            try {
+              $r = Invoke-RestMethod -Uri $url -TimeoutSec 30
+              "The site is up at ${{ env.SITE_URL }} (phase $($r.phase), $($r.schools.Count) schools)."
+              exit 0
+            } catch { "Attempt ${i}: $($_.Exception.Message)"; Start-Sleep -Seconds 10 }
+          }
+          throw "The site did not answer at $url"
