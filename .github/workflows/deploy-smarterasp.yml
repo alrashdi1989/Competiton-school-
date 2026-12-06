@@ -1,0 +1,103 @@
+# Builds the Angular app and the .NET server, then publishes them to the SmarterASP.NET site with Web Deploy.
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   WEBDEPLOY_PASSWORD  the Web Deploy password from the SmarterASP control panel
+#   ADMIN_PIN           the organizer PIN for /admin
+name: Deploy to SmarterASP.NET
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-smarterasp
+  cancel-in-progress: false
+
+env:
+  WEBDEPLOY_URL: https://win8153.site4now.net:8172/MsDeploy.axd?site=abdul1989-001-site1
+  WEBDEPLOY_SITE: abdul1989-001-site1
+  WEBDEPLOY_USER: abdul1989-001
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the secrets are set
+        shell: pwsh
+        env:
+          WEBDEPLOY_PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
+          ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
+        run: |
+          if (-not $env:WEBDEPLOY_PASSWORD) { throw "Add the repository secret WEBDEPLOY_PASSWORD (Settings > Secrets and variables > Actions)." }
+          if (-not $env:ADMIN_PIN) { throw "Add the repository secret ADMIN_PIN (Settings > Secrets and variables > Actions)." }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the Angular app into api/wwwroot
+        working-directory: web
+        run: |
+          npm ci
+          npx ng build
+
+      - name: Run the tests
+        run: dotnet test
+
+      # Self-contained: the site does not depend on which .NET version the server has installed.
+      # Out-of-process: works whether the IIS app pool is 32-bit or 64-bit.
+      - name: Publish the server
+        run: dotnet publish api/Tahadi.Api.csproj -c Release -r win-x64 --self-contained true -p:AspNetCoreHostingModel=OutOfProcess -o publish
+
+      - name: Put the settings into web.config
+        shell: pwsh
+        env:
+          ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
+        run: |
+          $path = "publish/web.config"
+          [xml]$xml = Get-Content $path
+          $aspNetCore = $xml.SelectSingleNode("//aspNetCore")
+          $vars = $aspNetCore.SelectSingleNode("environmentVariables")
+          if (-not $vars) { $vars = $xml.CreateElement("environmentVariables"); [void]$aspNetCore.AppendChild($vars) }
+          $settings = [ordered]@{
+            "ASPNETCORE_ENVIRONMENT" = "Production"
+            "Admin__Pin"             = $env:ADMIN_PIN
+            "ConnectionStrings__Db"  = "Data Source=App_Data\tahadi.db"
+          }
+          foreach ($k in $settings.Keys) {
+            $e = $xml.CreateElement("environmentVariable")
+            $e.SetAttribute("name", $k); $e.SetAttribute("value", $settings[$k])
+            [void]$vars.AppendChild($e)
+          }
+          $xml.Save((Resolve-Path $path))
+
+      - name: Find msdeploy
+        shell: pwsh
+        run: |
+          $exe = "C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe"
+          if (-not (Test-Path $exe)) { choco install webdeploy -y --no-progress | Out-Null }
+          if (-not (Test-Path $exe)) { throw "msdeploy.exe was not found." }
+          "MSDEPLOY=$exe" >> $env:GITHUB_ENV
+
+      # App_Data holds the competition database: it is never deleted or overwritten.
+      # AppOffline takes the site offline while files are copied, so locked files do not fail the deploy.
+      - name: Deploy with Web Deploy
+        shell: cmd
+        env:
+          WEBDEPLOY_PASSWORD: ${{ secrets.WEBDEPLOY_PASSWORD }}
+        run: >
+          "%MSDEPLOY%" -verb:sync
+          -source:contentPath="%GITHUB_WORKSPACE%\publish"
+          -dest:contentPath="%WEBDEPLOY_SITE%",computerName="%WEBDEPLOY_URL%",userName="%WEBDEPLOY_USER%",password="%WEBDEPLOY_PASSWORD%",authType="Basic"
+          -allowUntrusted
+          -enableRule:AppOffline
+          -skip:Directory=App_Data
+          -retryAttempts:3 -retryInterval:5000
