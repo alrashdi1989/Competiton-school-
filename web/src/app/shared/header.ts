@@ -16,9 +16,13 @@ import { Component, input } from '@angular/core';
     }`,
   styles: `
     .hd{text-align:center}
-    img{width:150px;height:150px;object-fit:contain}img.small{width:90px;height:90px}
-    h1{margin:4px 0;font-size:34px;font-weight:900;color:var(--pu)}
-    .sub{font-weight:700;font-size:18px}`,
+    .hd{padding-top:6px}
+    img{width:132px;height:132px;object-fit:contain;background:#fff;border-radius:32px;padding:8px;
+      border:1px solid rgba(255,255,255,.8);box-shadow:0 12px 34px rgba(60,30,140,.22),0 0 0 6px rgba(255,255,255,.35)}
+    img.small{width:84px;height:84px;border-radius:22px;padding:5px}
+    h1{margin:6px 0 0;padding:4px 0 10px;font-size:clamp(28px,6vw,40px);line-height:1.6;font-weight:900;
+      background:linear-gradient(135deg,var(--pu),var(--pu2) 55%,#2EA8FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .sub{font-weight:700;font-size:18px;color:var(--muted)}`,
 })
 export class Header { compact = input(false); }
 

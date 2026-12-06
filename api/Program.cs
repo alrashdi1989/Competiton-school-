@@ -5,7 +5,7 @@ using Tahadi.Api.Data;
 var builder = WebApplication.CreateBuilder(args);
 
 if (string.IsNullOrWhiteSpace(builder.Configuration["Admin:Pin"]))
-    throw new InvalidOperationException("Set the organizer PIN: configuration key Admin:Pin (environment variable Admin__Pin).");
+    throw new InvalidOperationException("لم يُحدَّد الرقم السري للمنظم. اضبط المتغير Admin__Pin (Admin:Pin) ثم أعد التشغيل.");
 
 builder.Services.AddDbContext<AppDb>(o =>
     o.UseSqlite(builder.Configuration.GetConnectionString("Db") ?? "Data Source=tahadi.db"));

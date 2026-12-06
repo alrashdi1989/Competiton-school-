@@ -1,68 +1,80 @@
-# مسابقة تحدي العقول — Competition School
+# مسابقة تحدي العقول — على مستوى المدارس
 
-A school-level maths competition for grade 4. Every school registers and answers from its own device;
-the organizer follows the results live, qualifies the top 3 for level 2 and announces the winners.
+تطبيق مسابقة رياضيات للصف الرابع: تسجّل كل مدرسة وتجيب من جهازها، ويتابع المنظم النتائج مباشرة،
+ثم تتأهل أفضل ٣ مدارس إلى المستوى الثاني ويُعلن الفائزون على جميع الأجهزة.
 
-| Part | Tech | Folder |
+| الجزء | التقنية | المجلد |
 |---|---|---|
-| Frontend | Angular 20 (standalone components, signals, Arabic RTL) | `web/` |
-| Backend | ASP.NET Core 10 minimal API, EF Core + SQLite, SignalR | `api/` |
-| Tests | xUnit integration tests over the HTTP API | `tests/` |
+| الواجهة الأمامية | ‏Angular 20 (عربية، من اليمين إلى اليسار) | `web/` |
+| الخادم | ‏ASP.NET Core 10 مع قاعدة بيانات SQLite وتحديث مباشر عبر SignalR | `api/` |
+| الاختبارات | اختبارات تكامل xUnit لواجهة الخادم | `tests/` |
 
-## How the competition runs
+## سير المسابقة
 
-1. **Organizer** opens `/admin` and signs in with the organizer PIN, then shares the site link with the schools.
-2. **Each school** opens the link on its own device, types its name once, and presses «ابدأ المستوى الأول».
-   The device remembers the school, so a page reload resumes at the same question.
-3. Results appear on the organizer panel as soon as each school finishes. Schools do not see other scores yet.
-4. The organizer presses «تصحيح وفرز المدارس وإعلان المتأهلين»: the 3 schools with the most correct answers
-   qualify (ties go to the faster school). Every device updates immediately.
-5. The qualified schools play level 2 (5 questions); the organizer presses «إعلان الفائزين» and the podium
-   appears on every device.
-6. «بدء مسابقة جديدة» clears all schools and results.
+١. يفتح **المنظم** صفحة `‎/admin` ويدخل الرقم السري، ثم ينسخ رابط الموقع ويرسله إلى المدارس.
 
-### Fair play
-- Questions are served one at a time and **the answer keys never leave the server**; answers are checked there.
-- Time is measured on the server from the moment each question is served, so it cannot be edited in the browser.
-- A school can play each level once; a double click or resend never counts an answer twice.
+٢. تفتح **كل مدرسة** الرابط على جهازها، وتكتب اسمها مرة واحدة، ثم تضغط «ابدأ المستوى الأول» (١٠ أسئلة).
+   يتذكر الجهاز المدرسة، فإذا أُعيد تحميل الصفحة تكمل المدرسة من السؤال نفسه.
 
-## Run it locally
+٣. تظهر نتيجة كل مدرسة في لوحة المنظم فور انتهائها، ولا ترى المدارس نتائج غيرها قبل الإعلان.
 
-Requirements: .NET 10 SDK, Node.js 20+.
+٤. يضغط المنظم «تصحيح وفرز المدارس وإعلان المتأهلين»: تتأهل المدارس الثلاث الأكثر إجابات صحيحة،
+   وعند التعادل تتقدم المدرسة الأسرع. تتحدث جميع الأجهزة فورًا.
+
+٥. تجيب المدارس المتأهلة عن المستوى الثاني (٥ أسئلة)، ثم يضغط المنظم «إعلان الفائزين» فتظهر منصة التتويج على كل الأجهزة.
+
+٦. زر «بدء مسابقة جديدة» يمسح جميع المدارس والنتائج.
+
+### عدالة المسابقة
+- تُرسل الأسئلة سؤالًا سؤالًا، و**مفاتيح الإجابات لا تغادر الخادم**؛ يُصحَّح كل جواب هناك.
+- يُحسب الزمن على الخادم من لحظة ظهور كل سؤال، فلا يمكن تعديله من المتصفح.
+- لكل مدرسة محاولة واحدة في كل مستوى، والضغط المزدوج أو إعادة الإرسال لا يحتسب الجواب مرتين.
+
+## التشغيل على جهازك
+
+المتطلبات: ‏.NET 10 SDK و Node.js 20 أو أحدث.
 
 ```bash
-# Backend — http://localhost:5080 (organizer PIN in Development: 1234)
+# الخادم — http://localhost:5080 (الرقم السري للمنظم في بيئة التطوير: 1234)
 cd api
 dotnet run
 
-# Frontend — http://localhost:4200 (proxies /api and /hubs to the backend)
+# الواجهة — http://localhost:4200 (تمرّر طلبات ‎/api و ‎/hubs إلى الخادم)
 cd web
 npm install
 npm start
 ```
 
-Tests:
+تشغيل الاختبارات:
 
 ```bash
 dotnet test
 ```
 
-## Deploy
+## النشر على خادم
 
-`npx ng build` in `web/` writes the app into `api/wwwroot`, and the API serves it, so one process hosts
-everything. With Docker:
+الأمر `npx ng build` داخل `web/` يبني الواجهة في المجلد `api/wwwroot`، ويقدّمها الخادم نفسه،
+فيكفي تشغيل برنامج واحد. باستخدام Docker:
 
 ```bash
 docker build -t tahadi .
-docker run -p 8080:8080 -e Admin__Pin=CHOOSE-A-PIN -v tahadi-data:/data tahadi
+docker run -p 8080:8080 -e Admin__Pin=اختر-رقما-سريا -v tahadi-data:/data tahadi
 ```
 
-### Configuration
+### الإعدادات
 
-| Key (environment variable) | Meaning |
+| المفتاح (متغير البيئة) | المعنى |
 |---|---|
-| `Admin:Pin` (`Admin__Pin`) | **Required.** The organizer PIN. The app refuses to start without it. |
-| `ConnectionStrings:Db` (`ConnectionStrings__Db`) | SQLite connection string. Default `Data Source=tahadi.db`. |
-| `Cors:Origins` | Extra origins allowed to call the API (only needed if the frontend is hosted elsewhere). |
+| `Admin:Pin` ‏(`Admin__Pin`) | **إلزامي.** الرقم السري للمنظم، ولا يعمل الخادم بدونه. |
+| `ConnectionStrings:Db` ‏(`ConnectionStrings__Db`) | مسار قاعدة البيانات SQLite. الافتراضي `Data Source=tahadi.db`. |
+| `Cors:Origins` | عناوين إضافية مسموح لها بالاتصال بالخادم (فقط إذا استُضيفت الواجهة في موقع آخر). |
 
-Questions and answer keys live in `api/Domain/QuestionBank.cs`.
+احفظ ملف قاعدة البيانات (أو مجلد `/data` في Docker) على تخزين دائم حتى لا تضيع النتائج عند إعادة التشغيل.
+
+## تعديل الأسئلة
+
+الأسئلة ومفاتيح إجاباتها في الملف `api/Domain/QuestionBank.cs`: لكل سؤال المستوى، والصعوبة، والنص،
+والخيارات الأربعة، ورقم الخيار الصحيح (يبدأ العد من ٠).
+
+---
+إعداد: معلمات المجال الثاني — مديرة المدرسة: نورة الهطالي

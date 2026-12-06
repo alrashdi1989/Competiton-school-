@@ -51,12 +51,20 @@ export class Api {
   deleteSchool(id: string) { return this.http.delete<void>(`/api/admin/schools/${id}`, this.admin); }
 }
 
-/** The server's Arabic message when it sent one. */
+/** Always Arabic: the server's own Arabic message when it sent one, otherwise a message chosen by status. */
 export function errorText(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
-    if (typeof e.error?.detail === 'string') return e.error.detail;
-    if (e.status === 0) return 'تعذّر الاتصال بالخادم، تحقق من الشبكة وحاول مرة أخرى.';
-    if (e.status === 401) return 'غير مصرّح.';
+    const detail = e.error?.detail;
+    if (typeof detail === 'string' && /[\u0621-\u064A]/.test(detail)) return detail;
+    switch (e.status) {
+      case 0: return 'تعذّر الاتصال بالخادم، تحقق من الشبكة وحاول مرة أخرى.';
+      case 401: return 'غير مصرّح، سجّل الدخول مرة أخرى.';
+      case 403: return 'لا تملك صلاحية لهذا الإجراء.';
+      case 404: return 'الصفحة أو العنصر غير موجود.';
+      case 409: return 'لا يمكن تنفيذ هذا الإجراء الآن.';
+      case 429: return 'طلبات كثيرة، انتظر قليلًا ثم حاول مرة أخرى.';
+    }
+    if (e.status >= 500) return 'حدث خطأ في الخادم، حاول مرة أخرى بعد قليل.';
   }
   return 'حدث خطأ، حاول مرة أخرى.';
 }
