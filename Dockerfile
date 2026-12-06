@@ -19,7 +19,11 @@ RUN dotnet publish api/Tahadi.Api.csproj -c Release -o /app --no-restore
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=api /app ./
-ENV ASPNETCORE_URLS=http://+:8080 \
+# The image runs as the non-root user "app": give it the data folder.
+USER root
+RUN mkdir -p /data && chown app /data
+USER app
+ENV ASPNETCORE_HTTP_PORTS=8080 \
     ConnectionStrings__Db="Data Source=/data/tahadi.db"
 VOLUME /data
 EXPOSE 8080

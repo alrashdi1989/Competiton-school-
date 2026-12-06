@@ -1,0 +1,18 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Free plan: sleeps after 15 minutes without visitors, and its disk is temporary,
+# so results are wiped when it sleeps or redeploys. Open pages keep it awake.
+services:
+  - type: web
+    name: tahadi-aqool
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/state
+    autoDeploy: true
+    envVars:
+      - key: Admin__Pin
+        sync: false          # Render asks you for the organizer PIN when you create the service
+      - key: PORT
+        value: "8080"
+      - key: ConnectionStrings__Db
+        value: Data Source=/data/tahadi.db
