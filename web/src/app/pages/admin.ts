@@ -19,9 +19,9 @@ import { RankTable } from '../shared/rank-table';
       @if (!api.pin()) {
         <form class="card" (ngSubmit)="login()">
           <h3>دخول المنظم</h3>
-          <p>أدخل الرقم السري للمنظم لعرض النتائج وإدارة المسابقة.</p>
+          <p>أدخل كلمة مرور المنظم لعرض النتائج وإدارة المسابقة.</p>
           <div class="row">
-            <input name="pin" type="password" inputmode="numeric" autocomplete="current-password" [(ngModel)]="pin" placeholder="الرقم السري" aria-label="الرقم السري">
+            <input name="pin" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" [(ngModel)]="pin" placeholder="كلمة مرور المنظم" aria-label="كلمة مرور المنظم">
             <button class="btn y" [disabled]="busy() || !pin">دخول</button>
           </div>
           @if (error()) {<p class="warn" role="alert">{{ error() }}</p>}
@@ -102,7 +102,7 @@ export class Admin {
     this.busy.set(true);
     this.api.login(this.pin).subscribe({
       next: () => { this.busy.set(false); this.error.set(''); this.api.setPin(this.pin); this.pin = ''; },
-      error: e => { this.busy.set(false); this.error.set(e.status === 401 ? 'الرقم السري غير صحيح.' : errorText(e)); },
+      error: e => { this.busy.set(false); this.error.set(e.status === 401 ? 'كلمة المرور غير صحيحة.' : errorText(e)); },
     });
   }
 
